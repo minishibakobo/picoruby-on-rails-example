@@ -2,6 +2,7 @@ source "https://rubygems.org"
 
 plugin "bundler-picoruby", git: "https://github.com/bash0C7/picoruby-bundler"
 gem "picoruby-polyfill", git: "https://github.com/bash0C7/picoruby-polyfill"
+gem "prism", "2.1.0"
 
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
 gem "rails", github: "rails/rails", ref: "9056fa94ade4dddc326d7107646fb38e9a8f8ec9"
