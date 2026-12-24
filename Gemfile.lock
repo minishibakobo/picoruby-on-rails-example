@@ -1,12 +1,12 @@
 GIT
   remote: https://github.com/bash0C7/picoruby-bundler
-  revision: 525c9cdd14d429eeaf50cab37d8c57dee8fb5c3f
+  revision: d4f469ab43febc21a7bc27a956474b852afd48d3
   specs:
     bundler-picoruby (0.1.0)
 
 GIT
   remote: https://github.com/bash0C7/picoruby-polyfill
-  revision: 84f20bc987549a8bf9810437cd206372aedd1b2b
+  revision: 3a23a138086db8fb874dd372fa59ae89cff834f4
   specs:
     picoruby-polyfill (0.1.0)
 
