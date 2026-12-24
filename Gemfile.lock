@@ -1,14 +1,8 @@
 GIT
   remote: https://github.com/bash0C7/picoruby-bundler
-  revision: d4f469ab43febc21a7bc27a956474b852afd48d3
+  revision: 8b4b472d6acbc9cb6fe87113dd5057df40d7d461
   specs:
     bundler-picoruby (0.1.0)
-
-GIT
-  remote: https://github.com/bash0C7/picoruby-polyfill
-  revision: 3a23a138086db8fb874dd372fa59ae89cff834f4
-  specs:
-    picoruby-polyfill (0.1.0)
 
 GIT
   remote: https://github.com/rails/rails.git
@@ -449,7 +443,6 @@ DEPENDENCIES
   importmap-rails
   jbuilder
   kamal
-  picoruby-polyfill!
   prism (= 2.1.0)
   propshaft
   puma (>= 7.1)
@@ -561,7 +554,6 @@ CHECKSUMS
   ostruct (0.6.3) sha256=95a2ed4a4bd1d190784e666b47b2d3f078e4a9efda2fccf18f84ddc6538ed912
   parallel (2.3.0) sha256=f75a3e904101ce6a1ccb6b8dc800cbafd42166d83330192438dcf29395167a6f
   parser (3.3.14.0) sha256=62f8f76af7b919425ee2d811880e9dcb8011ab40bfd59970dfb583141697e58f
-  picoruby-polyfill (0.1.0)
   pp (0.6.4) sha256=dfcb0fce700c41456265922884f9fe195d7fbb0674a3578e6c0f69588e82b570
   prettyprint (0.2.1) sha256=d555d57ea6d7cf001d4774b693546a6bd88bec1e778ddffb5c60b68ceec4b7d4
   prism (2.1.0) sha256=1c0a7c6dea0e93183390fb123f007564dbe663198e2f86ad87204151147601f3
