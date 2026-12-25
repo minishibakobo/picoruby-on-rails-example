@@ -1,24 +1,40 @@
-# README
+# picoruby-on-rails-example
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+A Rails app, made with `rails new` and a scaffold, that runs on [PicoRuby](https://github.com/picoruby/picoruby) with the gems of CRuby. [picoruby-bundler](https://github.com/bash0C7/picoruby-bundler) does the work.
 
-Things you may want to cover:
+Rails is the main branch at the revision in the `Gemfile`, with Active Record on SQLite, Hotwire, Solid Queue, Solid Cache and Solid Cable. CRuby is 4.0.10, as in `.ruby-version`.
 
-* Ruby version
+## Run it with PicoRuby as its Ruby
 
-* System dependencies
+In this directory, on CRuby:
 
-* Configuration
+```bash
+bundle install
+bundle picoruby install "$(rbenv root)/versions/picoruby-4.1.0-gems"
+```
 
-* Database creation
+Then everything runs on PicoRuby:
 
-* Database initialization
+```bash
+export RBENV_VERSION=picoruby-4.1.0-gems
+bundle install
+bin/rails db:prepare
+bin/rails server
+```
 
-* How to run the test suite
+Open http://localhost:3000/posts. `bin/rails test` runs the tests. `unset RBENV_VERSION` goes back to CRuby. `rbenv local` would change `.ruby-version`, which the CI and the Dockerfile's Ruby follow.
 
-* Services (job queues, cache servers, search engines, etc.)
+## Run only the server on PicoRuby
 
-* Deployment instructions
+```bash
+bundle install
+bundle picoruby build
+bin/rails db:prepare
+bin/rails server
+```
 
-* ...
+`bin/rails server` starts itself on PicoRuby. The other commands run on CRuby.
+
+## What does not run on PicoRuby
+
+RuboCop, the debug gem, and what else [Known limitations](https://github.com/bash0C7/picoruby-bundler#known-limitations) lists. The CI runs on CRuby.
