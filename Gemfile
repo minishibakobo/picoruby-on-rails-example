@@ -1,9 +1,9 @@
 source "https://rubygems.org"
 
-plugin "bundler-picoruby", git: "https://github.com/bash0C7/picoruby-bundler"
+plugin "bundler-picoruby", git: "https://github.com/minishibakobo/picoruby-bundler"
 
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
-gem "rails", github: "rails/rails", ref: "9056fa94ade4dddc326d7107646fb38e9a8f8ec9"
+gem "rails", github: "rails/rails", ref: "c77b079c0b7480fa662e6afbffa124ed39c0730e"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
 # Use sqlite3 as the database for Active Record
@@ -57,10 +57,4 @@ group :development do
 
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
-end
-
-group :test do
-  # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
-  gem "capybara", require: false
-  gem "selenium-webdriver", require: false
 end
