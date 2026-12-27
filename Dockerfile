@@ -30,9 +30,9 @@ ENV RAILS_ENV="production" \
 # Throw-away build stage to reduce size of final image
 FROM base AS build
 
-# Install packages needed to build gems
+# Install packages needed to build gems and PicoRuby
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y g++ gcc git libyaml-dev make pkg-config && \
+    apt-get install --no-install-recommends -y g++ gcc git libssl-dev libyaml-dev make patch pkg-config xz-utils && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 # Install application gems
@@ -41,6 +41,11 @@ COPY Gemfile Gemfile.lock ./
 
 RUN bundle install && \
     rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git
+
+# Build PicoRuby, on which bin/rails starts the server, and keep only the binary
+RUN bundle picoruby build && \
+    mv .bundle/picoruby/src/build/host/bin/picoruby /usr/local/bin/picoruby && \
+    rm -rf .bundle/picoruby/src
 
 # Copy application code
 COPY . .
@@ -57,7 +62,8 @@ RUN groupadd --system --gid 1000 rails && \
     useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash
 USER 1000:1000
 
-# Copy built artifacts: gems, application
+# Copy built artifacts: PicoRuby, gems, application
+COPY --from=build /usr/local/bin/picoruby /usr/local/bin/picoruby
 COPY --chown=rails:rails --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --chown=rails:rails --from=build /rails /rails
 
