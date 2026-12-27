@@ -1,0 +1,158 @@
+#!/usr/bin/env ruby
+
+# Follows both ways of the README in a copy of the app below tmp, and compares what the servers
+# on PicoRuby answer with what Puma on CRuby answers. A second run reuses the build and the gems.
+#
+#   script/picoruby_check
+
+require "bundler"
+require "fileutils"
+require "json"
+require "net/http"
+require "open3"
+require "socket"
+
+ROOT = File.expand_path("..", __dir__)
+WORK = File.join(ROOT, "tmp/picoruby_check")
+APP = File.join(WORK, "app")
+PREFIX = File.join(WORK, "picoruby")
+LOG = File.join(WORK, "log")
+PICORUBY_PATH = { "PATH" => "#{PREFIX}/bin:#{ENV["PATH"]}" }.freeze
+BOOT_TIMEOUT = 60
+
+def run(name, *command, env: {})
+  started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  output, status = Open3.capture2e(env, *command, chdir: APP)
+  File.write(File.join(LOG, "#{name.tr(" /:", "___")}.log"), output)
+  seconds = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).round
+  abort "FAIL #{name}\n#{output.lines.last(40).join}" unless status.success?
+  puts "ok   #{name} (#{seconds} s)"
+  output
+end
+
+def copy_app
+  files = IO.popen(%w[git ls-files -z --cached --others --exclude-standard], chdir: ROOT, &:read).split("\0")
+  abort "FAIL git lists no file of the app" if files.empty?
+  FileUtils.mkdir_p([ APP, LOG ])
+  FileUtils.rm_rf(Dir.children(APP).reject { |name| name == ".bundle" }.map { |name| File.join(APP, name) })
+  files.each do |file|
+    next unless File.file?(File.join(ROOT, file))
+    FileUtils.mkdir_p(File.dirname(File.join(APP, file)))
+    FileUtils.cp(File.join(ROOT, file), File.join(APP, file), preserve: true)
+  end
+end
+
+# OpenSSL of Homebrew is not on the search path of the compiler.
+def openssl_of_homebrew
+  return {} if !RUBY_PLATFORM.include?("darwin") || ENV["CFLAGS"] || ENV["LDFLAGS"]
+  prefix, status = Open3.capture2("brew", "--prefix", "openssl@3")
+  status.success? ? { "CFLAGS" => "-I#{prefix.strip}/include", "LDFLAGS" => "-L#{prefix.strip}/lib" } : {}
+rescue Errno::ENOENT
+  {}
+end
+
+class Visitor
+  def initialize(port)
+    @http = Net::HTTP.new("127.0.0.1", port)
+    @http.read_timeout = 60
+    @seen = []
+  end
+
+  # Creates, shows, updates and deletes a post as a browser does, and returns what it saw.
+  def visit
+    see "up", get("/up")
+    form = open_form("/posts/new")
+    created = see("create", submit("/posts", form, title: "題 \"1\"", body: "本文 <b>&"))
+    post = URI(created["location"]).path
+    see "show", get(post)
+    see "index", get("/posts")
+    updated = see("update", submit(post, open_form("#{post}/edit"), "patch", title: "Second", body: "Line"))
+    see "json", get("#{URI(updated["location"]).path}.json")
+    page = get("/posts").body
+    page.scan(%r{/assets/[^"]+\.(?:css|js)}).uniq.sort.each { |asset| see asset, get(asset) }
+    see "destroy", submit(post, open_form(post), "delete", {})
+    see "deleted", get(post)
+    see "no route", get("/nonesuch")
+    @seen
+  end
+
+  private
+    def get(path) = @http.get(path)
+
+    def open_form(path)
+      response = get(path)
+      { cookie: response["set-cookie"].to_s[/\A[^;]+/], token: response.body[/name="authenticity_token" value="([^"]+)"/, 1] }
+    end
+
+    def submit(path, form, method = nil, values)
+      request = Net::HTTP::Post.new(path, "Cookie" => form[:cookie].to_s)
+      request.set_form_data({ "authenticity_token" => form[:token].to_s, "_method" => method }.compact.merge(values.to_h { |name, value| [ "post[#{name}]", value ] }))
+      @http.request(request)
+    end
+
+    # The page of an error has a stack trace, which names the files of each Ruby, so only its headings count.
+    def see(name, response)
+      body = response.body.to_s.b
+      body = body.scan(/<h[12][^>]*>.*?<\/h[12]>/mn).join if response.code.to_i >= 400
+      body = body.gsub(/(authenticity_token" value|csrf-token" content|nonce)="[^"]+"/n, '\1').gsub(/127\.0\.0\.1:\d+/n, "HOST").gsub(/\d{4}-\d\d-\d\dT[\d:.]+Z/n, "TIME")
+      @seen << [ name, response.code, response["content-type"], response["location"].to_s.sub(/127\.0\.0\.1:\d+/, "HOST"), body ]
+      response
+    end
+end
+
+def answers(name, *command, env: {})
+  FileUtils.rm_f(Dir.glob(File.join(APP, "storage/*.sqlite3*")))
+  run "db:prepare for #{name}", "bin/rails", "db:prepare", env: env
+  port = TCPServer.open("127.0.0.1", 0) { |server| server.addr[1] }
+  log = File.join(LOG, "server_#{name.tr(" ", "_")}.log")
+  pid = spawn(env, *command, "-p", port.to_s, chdir: APP, out: log, err: [ :child, :out ])
+  deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + BOOT_TIMEOUT
+  begin
+    TCPSocket.new("127.0.0.1", port).close
+  rescue SystemCallError
+    abort "FAIL #{name} did not start\n#{File.read(log)}" if Process.wait(pid, Process::WNOHANG) || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+    sleep 0.2
+    retry
+  end
+  Visitor.new(port).visit
+ensure
+  begin
+    Process.kill("TERM", pid)
+    Process.wait(pid)
+  rescue Errno::ESRCH, Errno::ECHILD
+    nil
+  end
+end
+
+EXPECTED = { "up" => "200", "create" => "302", "show" => "200", "index" => "200", "update" => "303", "json" => "200", "destroy" => "303", "deleted" => "404", "no route" => "404" }.freeze
+
+def compare(name, cruby, picoruby)
+  differences = cruby.zip(picoruby).reject { |a, b| a == b }
+  abort "FAIL #{name} answers unlike CRuby\n#{differences.map { |a, b| "CRuby    #{a.inspect[0, 2000]}\nPicoRuby #{b.inspect[0, 2000]}" }.join("\n")}" unless differences.empty? && cruby.size == picoruby.size
+  puts "ok   #{name} answers as CRuby does (#{cruby.size} requests)"
+end
+
+$stdout.sync = true
+Bundler.with_unbundled_env do
+  copy_app
+  build = openssl_of_homebrew
+
+  run "bundle install on CRuby", "bundle", "install"
+  run "bundle picoruby build", "bundle", "picoruby", "build", env: build
+  run "bundle picoruby install", "bundle", "picoruby", "install", PREFIX, env: build
+
+  cruby = answers("CRuby", "bundle", "exec", "puma")
+  codes = cruby.to_h { |name, code, *| [ name, code ] }
+  abort "FAIL CRuby answers #{codes}" unless codes >= EXPECTED && codes.except(*EXPECTED.keys).values.then { |assets| assets.any? && assets.all?("200") }
+  compare "the server on PicoRuby", cruby, answers("the server on PicoRuby", "bin/rails", "server")
+
+  engine = run("ruby -v of PicoRuby", "ruby", "-v", env: PICORUBY_PATH)
+  abort "FAIL ruby is #{engine}" unless engine.start_with?("picoruby ")
+  run "bundle install on PicoRuby", "bundle", "install", env: PICORUBY_PATH
+  run "db:prepare on PicoRuby", "bin/rails", "db:prepare", env: PICORUBY_PATH
+  tests = run("test on PicoRuby", "bin/rails", "test", env: PICORUBY_PATH)
+  abort "FAIL no test ran\n#{tests}" unless tests.match?(/^[1-9]\d* runs, [1-9]\d* assertions, 0 failures, 0 errors, 0 skips$/)
+  puts "     #{tests[/^\d+ runs, .*/]}"
+  compare "the app with PicoRuby as its Ruby", cruby, answers("PicoRuby as the Ruby", "bin/rails", "server", env: PICORUBY_PATH)
+end
+puts "PASS picoruby_check"

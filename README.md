@@ -37,4 +37,12 @@ bin/rails server
 
 ## What does not run on PicoRuby
 
-RuboCop, the debug gem, and what else [Known limitations](https://github.com/bash0C7/picoruby-bundler#known-limitations) lists. The CI runs on CRuby.
+RuboCop, the debug gem, and what else [Known limitations](https://github.com/bash0C7/picoruby-bundler#known-limitations) lists.
+
+## Check it
+
+```bash
+script/picoruby_check
+```
+
+This follows both ways above in a copy of the app below `tmp`, runs the tests on PicoRuby, and compares each page of creating, showing, updating and deleting a post with what CRuby answers. It takes a few minutes the first time and about one after that. `bin/ci` runs it after the checks on CRuby. The CI on GitHub runs on CRuby only.
