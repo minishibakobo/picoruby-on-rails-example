@@ -17,6 +17,8 @@ CI.run do
     end
   end
 
+  step "PicoRuby: The README, compared with CRuby", "script/picoruby_check"
+
   # Optional: set a green GitHub commit status to unblock PR merge.
   # Requires the `gh` CLI and `gh extension install basecamp/gh-signoff`.
   # if success?
