@@ -4,6 +4,8 @@ A Rails app, made with `rails new` and a scaffold, that runs on [PicoRuby](https
 
 Rails is the main branch at the revision in the `Gemfile`, with Active Record on SQLite, Hotwire, Solid Queue, Solid Cache and Solid Cable. CRuby is 4.1.0, as in `.ruby-version`.
 
+The gems with C extensions, such as nokogiri, have no compiled files for CRuby 4.1 yet, so the first `bundle install` compiles them. It needs a C compiler, make, patch and xz.
+
 ## Run it with PicoRuby as its Ruby
 
 In this directory, on CRuby:
