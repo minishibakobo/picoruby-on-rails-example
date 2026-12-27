@@ -2,7 +2,7 @@
 
 A Rails app, made with `rails new` and a scaffold, that runs on [PicoRuby](https://github.com/picoruby/picoruby) with the gems of CRuby. [picoruby-bundler](https://github.com/bash0C7/picoruby-bundler) does the work.
 
-Rails is the main branch at the revision in the `Gemfile`, with Active Record on SQLite, Hotwire, Solid Queue, Solid Cache and Solid Cable. CRuby is 4.0.10, as in `.ruby-version`.
+Rails is the main branch at the revision in the `Gemfile`, with Active Record on SQLite, Hotwire, Solid Queue, Solid Cache and Solid Cable. CRuby is 4.1.0, as in `.ruby-version`.
 
 ## Run it with PicoRuby as its Ruby
 
