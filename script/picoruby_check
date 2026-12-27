@@ -42,11 +42,12 @@ def copy_app
   end
 end
 
-# OpenSSL of Homebrew is not on the search path of the compiler.
+# OpenSSL of Homebrew is not on the search path of the compiler. Its formula has the version in its name.
 def openssl_of_homebrew
   return {} if !RUBY_PLATFORM.include?("darwin") || ENV["CFLAGS"] || ENV["LDFLAGS"]
-  prefix, status = Open3.capture2("brew", "--prefix", "openssl@3")
-  status.success? ? { "CFLAGS" => "-I#{prefix.strip}/include", "LDFLAGS" => "-L#{prefix.strip}/lib" } : {}
+  brew, status = Open3.capture2("brew", "--prefix")
+  header = Dir.glob("#{brew.strip}/opt/openssl@*/include/openssl/ssl.h").max if status.success?
+  header ? { "CFLAGS" => "-I#{header.delete_suffix("/openssl/ssl.h")}", "LDFLAGS" => "-L#{header.delete_suffix("/include/openssl/ssl.h")}/lib" } : {}
 rescue Errno::ENOENT
   {}
 end

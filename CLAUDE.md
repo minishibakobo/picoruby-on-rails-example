@@ -1,6 +1,6 @@
 # picoruby-on-rails-example
 
-A Rails app that runs on PicoRuby through picoruby-bundler (https://github.com/bash0C7/picoruby-bundler).
+A Rails app that runs on PicoRuby through picoruby-bundler (https://github.com/minishibakobo/picoruby-bundler).
 
 ## Rules
 
